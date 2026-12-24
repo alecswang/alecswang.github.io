@@ -1,0 +1,5 @@
+node_modules
+.next
+out
+# Drafts stay on this laptop only (the repo is public). Remove a line here when the post is ready.
+content/writing/phone-stands.md
