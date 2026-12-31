@@ -84,3 +84,20 @@ p { margin: 0 0 1em; }
 .ed.since:empty::before { text-transform: none; }
 .editing p .ed, .editing p.ed { display: block; }
 .editing .label-text { flex: 1; }
+
+/* ---- doors on the home page, tiles on /games/ and /tools/ ---- */
+.doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: -0.4em 0 2em; }
+.door, .tile {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
+  text-decoration: none; color: var(--ink);
+  border: 1px solid var(--hair); border-radius: 10px; background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.door:hover, .tile:hover { color: var(--ink); border-color: var(--lav); box-shadow: -2px 0 0 rgba(240,150,210,0.35), 2px 0 0 rgba(130,210,220,0.35), 0 6px 18px rgba(154,108,196,0.12); transform: translateY(-1px); }
+.door-label { font-size: 22px; line-height: 1.1; }
+.door-list { font-family: var(--hw); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gray); line-height: 1.5; }
+.shelf { display: grid; gap: 12px; margin-top: 2em; }
+.tile-name { font-size: 22px; line-height: 1.15; }
+.tile-about { font-size: 16px; color: #5d5b64; line-height: 1.45; }
+.tile-host { margin-left: 0; margin-top: 2px; }
+@media (max-width: 560px) { .doors { grid-template-columns: 1fr; } }
