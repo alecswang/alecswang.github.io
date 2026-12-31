@@ -208,7 +208,6 @@ export default function Editor({ initial }) {
   }
 
   // ---- the page, same markup and classes as the real one ----
-  let n = 0
   let seenTitle = false
   let linksDone = false
   const isHome = doc.file === 'home.md'
@@ -221,11 +220,9 @@ export default function Editor({ initial }) {
       return <div key={b.id} {...track}><Edit {...common} as="h1" className={isHome ? 'name' : 'post-title'} value={b.text} rich={false} hint="Title" onChange={(v) => patch(b.id, { text: v })} onEnter={() => addAfter(b.id)} /></div>
     }
     if (b.type === 'section') {
-      n++
       return (
         <div key={b.id} {...track} className="label">
           <Edit {...common} className="label-text" value={b.text} rich={false} hint="Section name" onChange={(v) => patch(b.id, { text: v })} onEnter={() => addBlock('list')} onEmptyBackspace={() => removeBlock(b.id)} />
-          <span className="label-n" aria-hidden="true">{String(n).padStart(2, '0')}</span>
         </div>
       )
     }
@@ -283,7 +280,7 @@ export default function Editor({ initial }) {
         {body}
         {isHome && posts.length > 0 && (
           <>
-            <div className="label"><span className="label-text">Writing</span><span className="label-n" aria-hidden="true">{String(n + 1).padStart(2, '0')}</span></div>
+            <div className="label"><span className="label-text">Writing</span></div>
             <ul className="list">
               {posts.map((p) => (
                 <li key={p.file}>

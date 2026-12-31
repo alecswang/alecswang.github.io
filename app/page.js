@@ -1,13 +1,15 @@
 import { readDoc, listPosts, inline } from '@/lib/md'
+import { listSections } from '@/lib/projects'
 
 // Everything on this page comes from content/home.md. Posts come from content/writing/*.md.
+// The links beside the name come from content/projects.md.
+// Dates like "(since 2024-06)" stay in home.md but are not shown.
 const Html = ({ as: Tag = 'span', text, ...rest }) => <Tag {...rest} dangerouslySetInnerHTML={{ __html: inline(text) }} />
 
-function Label({ n, children }) {
+function Label({ children }) {
   return (
     <div className="label">
       <span className="label-text">{children}</span>
-      <span className="label-n" aria-hidden="true">{String(n).padStart(2, '0')}</span>
     </div>
   )
 }
@@ -15,21 +17,30 @@ function Label({ n, children }) {
 export default function Home() {
   const { blocks } = readDoc('home.md')
   const posts = listPosts()
-  let n = 0
   let seenTitle = false
   let linksDone = false
 
   return (
     <div>
       {blocks.map((b, i) => {
-        if (b.type === 'title') { seenTitle = true; return <h1 key={i} className="name">{b.text}</h1> }
-        if (b.type === 'section') return <Label key={i} n={++n}>{b.text}</Label>
+        if (b.type === 'title') {
+          seenTitle = true
+          return (
+            <header key={i} className="top">
+              <h1 className="name">{b.text}</h1>
+              <nav className="top-nav" aria-label="Projects">
+                {listSections().map((s) => <a key={s.slug} href={`/${s.slug}/`}>{s.name}</a>)}
+              </nav>
+            </header>
+          )
+        }
+        if (b.type === 'section') return <Label key={i}>{b.text}</Label>
         if (b.type === 'list') {
           return (
             <ul key={i} className="list">
               {b.items.map((it, j) => (
                 <li key={j}>
-                  <Html text={it.text} /> {it.since && <span className="meta">since {it.since}</span>}
+                  <Html text={it.text} />
                 </li>
               ))}
             </ul>
@@ -41,7 +52,7 @@ export default function Home() {
       })}
 
       {posts.length > 0 && <>
-      <Label n={++n}>Writing</Label>
+      <Label>Writing</Label>
       <ul className="list">
         {posts.map((p) => {
           const date = p.blocks.find((b) => b.type === 'p')?.text
