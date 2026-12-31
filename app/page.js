@@ -1,5 +1,4 @@
 import { readDoc, listPosts, inline } from '@/lib/md'
-import { readShelf } from '@/components/Shelf'
 
 // Everything on this page comes from content/home.md. Posts come from content/writing/*.md.
 const Html = ({ as: Tag = 'span', text, ...rest }) => <Tag {...rest} dangerouslySetInnerHTML={{ __html: inline(text) }} />
@@ -10,20 +9,6 @@ function Label({ n, children }) {
       <span className="label-text">{children}</span>
       <span className="label-n" aria-hidden="true">{String(n).padStart(2, '0')}</span>
     </div>
-  )
-}
-
-// Two doors under the links line: content/games.md and content/tools.md.
-function Doors() {
-  return (
-    <nav className="doors">
-      {[['Games', '/games/', 'games.md'], ['Tools', '/tools/', 'tools.md']].map(([label, href, file]) => (
-        <a key={href} className="door" href={href}>
-          <span className="door-label">{label} <span aria-hidden="true">→</span></span>
-          <span className="door-list">{readShelf(file).items.map((it) => it.name).join(' · ')}</span>
-        </a>
-      ))}
-    </nav>
   )
 }
 
@@ -51,10 +36,7 @@ export default function Home() {
           )
         }
         // the first paragraph under the name is the links line
-        if (seenTitle && !linksDone) {
-          linksDone = true
-          return <div key={i}><Html as="div" className="links" text={b.text} /><Doors /></div>
-        }
+        if (seenTitle && !linksDone) { linksDone = true; return <Html key={i} as="div" className="links" text={b.text} /> }
         return <Html key={i} as="p" text={b.text} />
       })}
 
