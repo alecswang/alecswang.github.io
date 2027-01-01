@@ -6,7 +6,7 @@
 
 - [Card Hunt](/card-hunt/): Word Hunt, but for poker hands.
 
-### 2 players
+### 2 to 4 players
 
 - [Sable](/sable/): Mobile Brawlhalla clone.
 
