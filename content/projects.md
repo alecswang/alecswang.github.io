@@ -8,7 +8,7 @@
 
 ### 2 players
 
-- [Updraft Duel](/updraft-duel/): Mobile Brawlhalla clone.
+- [Sable](/sable/): Mobile Brawlhalla clone.
 
 ### 3 or more
 

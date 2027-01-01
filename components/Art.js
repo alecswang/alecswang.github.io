@@ -1,7 +1,7 @@
 // Line drawings for the project cards, keyed by the project's name in lowercase with dashes.
 // A project without a drawing gets its first letter instead.
 const DRAWINGS = {
-  'updraft-duel': (
+  'sable': (
     <>
       <path d="M14 66h32l-6 9-7 2-4 8-6-9-5-2z" />
       <path d="M56 52h32l-5 8-6 2-5 9-6-10-5-2z" />
