@@ -127,7 +127,7 @@
   // ---------- short-lived shapes and the camera ----------
   const effects = [];
   function fx(kind, x, y, dur, o) { if (effects.length > 40) effects.shift(); effects.push(Object.assign({ kind, x, y, t: 0, dur }, o)); }
-  const cam = { x: S(0, 300, 18), y: S(0, 300, 18), z: S(0, 260, 17) };
+  const cam = { x: S(0, 300, 35), y: S(0, 300, 35), z: S(0, 260, 33) }; // critically damped: a knockout punches out and back once
   let rumble = 0, flash = 0, vignette = 0, shakeX = 0, shakeY = 0;
   let slow = 0, slowTo = 1; // slow motion after a knockout: the match steps less often, nothing else changes
   const timeScale = () => slow > 0 ? slowTo : 1;
@@ -198,7 +198,7 @@
       case 'clank': fx('star', e.x, e.y, 5, { r: 18, col: '#c9d2dc', rot: .4 }); snd('clank'); if (!quiet) buzz([10, 20, 10]); break;
       case 'pound': snd('pound'); spray('puff', e.x, e.y, 3, 0, .25, 5, 7, 14, '#e6d2b4', 0, .86); spray('puff', e.x, e.y, 3, Math.PI, .25, 5, 7, 14, '#e6d2b4', 0, .86); if (!quiet) buzz(14); break;
       case 'bounce': snd('land', 1); F[e.a].sq.v += 7; spray('puff', e.x, e.y, 3, -Math.PI / 2, 1.5, 4, 7, 14, '#e6d2b4', 0, .86); break;
-      case 'spawn': F[e.a] && (F[e.a].pop.x = .2); fx('ring', e.x, e.y - 30, 18, { r: 50, col: '#17161f', w: 4 }); spray('dot', e.x, e.y, 6, -Math.PI / 2, 3.14, 6, 6, 30, '#17161f', -.04, .92); snd('spawn'); break;
+      case 'spawn': F[e.a] && (F[e.a].pop.x = .2); fx('ring', e.x, e.y - 30, 18, { r: 50, col: '#171b2e', w: 4 }); spray('dot', e.x, e.y, 6, -Math.PI / 2, 3.14, 6, 6, 30, '#171b2e', -.04, .92); snd('spawn'); break;
       case 'ko': {
         // beat one: the hit and a short silence where they left. e.a is who went out, e.b who gets the credit.
         const p = at(e.a); if (!p) break;
@@ -223,7 +223,7 @@
     const o = e.then, inward = Math.atan2(-150 - e.y, -e.x), k = o.final ? 1.45 : 1, long = o.final ? 1.5 : 1;
     fx('column', e.x, e.y, Math.round(100 * long), { col: o.col, ang: inward, wide: 330 * k });
     fx('shards', e.x, e.y, Math.round(84 * long), { cid: o.cid, ang: inward, size: 230 * k });
-    for (let i = 0; i < 3; i++) fx('arc', e.x, e.y, Math.round((40 + i * 16) * long), { col: i === 1 ? '#17161f' : o.col, ang: inward, r: (330 + i * 190) * k, w: (58 - i * 14) * k });
+    for (let i = 0; i < 3; i++) fx('arc', e.x, e.y, Math.round((40 + i * 16) * long), { col: i === 1 ? '#171b2e' : o.col, ang: inward, r: (330 + i * 190) * k, w: (58 - i * 14) * k });
     bits(o.cid, e.x, e.y, 30, inward, 1.1, 26, 14);
     if (o.quiet) return;
     play('koBlast'); play('koBoom'); buzz(o.final ? [150, 60, 150, 60, 320] : [120, 50, 220]);
@@ -250,7 +250,6 @@
       const e = effects[i];
       if (++e.t >= e.dur) { effects.splice(i, 1); if (e.then) blast(e); }
     }
-    stepUI();
     if (!view) return;
     for (let i = 0; i < view.p.length; i++) fighterTick(view.p[i], F[i], quiet);
   }
@@ -346,15 +345,7 @@
     for (let i = 0; i < view.p.length; i++) {
       const f = F[i], p = view.p[i], c = CHARS[p.cid];
       for (const gh of f.ghosts) { g.globalAlpha = gh.life / 30; g.fillStyle = c.color; g.beginPath(); g.ellipse(gh.x, gh.y, c.w * .42, c.h * .44, 0, 0, TAU); g.fill(); }
-      const tr = f.trail;
-      if (tr.length > 1) {
-        g.lineCap = 'round';
-        const heavy = MOVES[p.act] && MOVES[p.act].heavy;
-        for (const [col, w] of [[c.color, heavy ? 18 : 10], ['#fff', heavy ? 6 : 4]]) {
-          g.strokeStyle = col;
-          for (let k = 1; k < tr.length; k++) { const u = k / tr.length; g.globalAlpha = .6 * u; g.lineWidth = w * u; g.beginPath(); g.moveTo(tr[k - 1].x, tr[k - 1].y); g.lineTo(tr[k].x, tr[k].y); g.stroke(); }
-        }
-      }
+      if (f.trail.length > 1) { g.globalAlpha = .9; A.trail(g, p.cid, f.trail.map(q => [q.x, q.y]), MOVES[p.act] && MOVES[p.act].heavy, performance.now()); }
     }
     g.globalAlpha = 1;
     for (const e of effects) if (BEHIND.includes(e.kind)) drawEffect(g, e); // the survivor always stays in front
@@ -400,7 +391,7 @@
       for (let i = 0; i < e.n; i++) { const a = e.rot + i * TAU / e.n, r1 = e.r + q * e.len * .6, r2 = e.r + 10 + Math.min(1, k * 2) * e.len; if (r2 <= r1) continue; g.moveTo(e.x + Math.cos(a) * r1, e.y + Math.sin(a) * r1); g.lineTo(e.x + Math.cos(a) * r2, e.y + Math.sin(a) * r2); }
       g.stroke();
     } else if (e.kind === 'implode') {
-      g.strokeStyle = '#17161f'; g.lineWidth = 3 + k * 8; g.beginPath(); g.arc(e.x, e.y, 130 * (1 - q) + 8, 0, TAU); g.stroke();
+      g.strokeStyle = '#171b2e'; g.lineWidth = 3 + k * 8; g.beginPath(); g.arc(e.x, e.y, 130 * (1 - q) + 8, 0, TAU); g.stroke();
       g.strokeStyle = e.col; g.lineWidth = 6; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + 1; g.moveTo(e.x + Math.cos(a) * 220 * (1 - k), e.y + Math.sin(a) * 220 * (1 - k)); g.lineTo(e.x + Math.cos(a) * 90 * (1 - k), e.y + Math.sin(a) * 90 * (1 - k)); } g.stroke();
     } else if (e.kind === 'streak') { // the loser leaving: one long tapered cut to the edge
       const dx = e.fx - e.x, dy = e.fy - e.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L * 26 * (1 - k), ny = dx / L * 26 * (1 - k), u = Math.min(1, k * 2.4);
@@ -422,7 +413,7 @@
     } else if (e.kind === 'column') { // the blast, pointing back onto the stage
       const a = 1 - k * k, len = 2600 * Math.min(1, .25 + k * 5), wd = e.wide * a * (e.t < 5 ? 1.4 : 1);
       g.save(); g.translate(e.x, e.y); g.rotate(e.ang);
-      for (const [col, s] of [[e.col, 1], ['#f7f2e8', .55], ['#17161f', .14]]) { g.globalAlpha = Math.min(1, a * 1.4) * (s < 1 ? 1 : .85); g.fillStyle = col; g.beginPath(); g.moveTo(-60, 0); g.lineTo(len, -wd * s); g.lineTo(len, wd * s); g.closePath(); g.fill(); }
+      for (const [col, s] of [[e.col, 1], ['#fbfcfd', .55], ['#171b2e', .14]]) { g.globalAlpha = Math.min(1, a * 1.4) * (s < 1 ? 1 : .85); g.fillStyle = col; g.beginPath(); g.moveTo(-60, 0); g.lineTo(len, -wd * s); g.lineTo(len, wd * s); g.closePath(); g.fill(); }
       g.restore();
     }
     g.globalAlpha = 1;
@@ -437,9 +428,9 @@
       if (p.respawn || p.float > 0 || !f.air) continue; // only while they are in the air
       const at = k => p.x + (k - (c.airJumps - 1) / 2) * 14, y = p.y + 20;
       const snap = f.full && !reduce ? 1 + (f.full / 30) * .5 : 1;
-      for (let k = 0; k < c.airJumps; k++) if (k < p.jumps) diamond(g, at(k), y, 5.5 * snap, '#17161f', .9);
-      else { g.globalAlpha = .35; g.fillStyle = '#17161f'; g.fillRect(at(k) - 4, y - 1.2, 8, 2.4); }
-      for (const s of f.spent) { const u = s.t / 20; diamond(g, at(s.k), y + u * u * 34 - u * 5, 5.5 * (1 - u * .4), '#17161f', 1 - u); }
+      for (let k = 0; k < c.airJumps; k++) if (k < p.jumps) diamond(g, at(k), y, 5.5 * snap, '#171b2e', .9);
+      else { g.globalAlpha = .35; g.fillStyle = '#171b2e'; g.fillRect(at(k) - 4, y - 1.2, 8, 2.4); }
+      for (const s of f.spent) { const u = s.t / 20; diamond(g, at(s.k), y + u * u * 34 - u * 5, 5.5 * (1 - u * .4), '#171b2e', 1 - u); }
     }
     g.globalAlpha = 1;
   }
@@ -482,7 +473,8 @@
   const els = new Map(); // element -> { s, q }
   function body(el) { let b = els.get(el); if (!b) { b = { s: S(1, 360, 14), q: S(0, 440, 12) }; els.set(el, b); } return b; }
   function kick(el, s, q) { if (!el || reduce) return; const b = body(el); b.s.v += s || 0; b.q.v += q || 0; }
-  function enter(el) { if (!el || reduce) return; const b = body(el); b.s.x = .9; b.s.v = 0; }
+  // a screen eases in to its size once. The size is set now, so it never shows full size for a frame first.
+  function enter(el) { if (!el || reduce) return; els.set(el, { s: Object.assign(S(.97, 360, 38), { t: 1 }), q: S(0, 440, 12) }); el.style.transform = 'scale(0.9700,0.9700)'; }
   function stepUI() {
     for (const b of pads.values()) step(b.s);
     for (const [el, b] of els) {
@@ -506,7 +498,7 @@
     document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   }
 
-  G.UDJ = { timeScale, drawJumps, glide: (i) => reduce ? (F[i].gl.t > 0 ? 1 : 0) : clamp(F[i].gl.x, 0, 1.15), setView, reduce, unlock, play, voice, buzz, reset, tick, onEvent, pose, setTip, drawBack, drawFront, drawScreen, offset, hud, heat, pad, bumpPad, kick, enter, pressy,
+  G.UDJ = { timeScale, drawJumps, glide: (i) => reduce ? (F[i].gl.t > 0 ? 1 : 0) : clamp(F[i].gl.x, 0, 1.15), setView, reduce, unlock, play, voice, buzz, reset, tick, onEvent, pose, setTip, drawBack, drawFront, drawScreen, offset, hud, heat, pad, bumpPad, kick, enter, pressy, stepUI,
     get muted() { return muted; }, set muted(v) { muted = !!v; },
     stats: () => ({ parts: parts.filter(p => p.on).length, effects: effects.length }) };
 })(typeof window !== 'undefined' ? window : globalThis);

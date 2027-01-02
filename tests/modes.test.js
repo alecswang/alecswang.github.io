@@ -51,7 +51,7 @@ const tests = {
       for (const id of Object.keys(MOVES)) if (MOVES[id].heavy && !MOVES[id].sig && (id.startsWith(w + '.') || (!wpn && !id.includes('.')))) ids.push([cid, wpn, id]);
     }
     function attack([cid, wpn, id], gap, dy, mate, teamDamage) {
-      const s = fight([cid, 'juno', 'gravel', 'juno'], { teams: mate ? [0, 1, 0, 1] : [0, 1, 1, 0], teamDamage });
+      const s = fight([cid, 'juno', 'brine', 'juno'], { teams: mate ? [0, 1, 0, 1] : [0, 1, 1, 0], teamDamage });
       const [a, , b] = s.p, air = MOVES[id].air || /Air/.test(id) || MOVES[id].rec, y = air ? -240 : 0;
       park(s.p[1]); park(s.p[3]);
       Object.assign(a, { x: -gap / 2, y, ground: air ? -1 : 0, face: 1, wpn }); Object.assign(b, { x: gap / 2, y: y + dy, ground: air ? -1 : 0, face: -1 });
@@ -72,7 +72,7 @@ const tests = {
     }
     for (const wpn of Object.keys(U.WEAPONS).filter(w => CHAR_IDS.some(c => CHARS[c].weapons.includes(w)))) for (const td of [false, true]) {
       const cid = CHAR_IDS.find(c => CHARS[c].weapons.includes(wpn));
-      const s = fight([cid, 'juno', 'gravel', 'juno'], { teams: [0, 1, 0, 1], teamDamage: td }); park(s.p[1]); park(s.p[3]);
+      const s = fight([cid, 'juno', 'brine', 'juno'], { teams: [0, 1, 0, 1], teamDamage: td }); park(s.p[1]); park(s.p[3]);
       Object.assign(s.p[0], { x: -120, y: 0, ground: 0, face: 1, wpn }); Object.assign(s.p[2], { x: 80, y: 0, ground: 0 });
       U.step(s, [inp({ tp: true }), inp(), inp(), inp()]); for (let f = 0; f < 90; f++) U.step(s, none(s));
       assert.strictEqual(s.p[2].dmg > 0, td, `thrown ${wpn}, team damage ${td}`);

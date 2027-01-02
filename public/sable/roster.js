@@ -121,13 +121,13 @@
   const F = (o) => Object.assign({ airJumps: 2, dodgeCd: 62 }, o);
   const CHARS = {
     gravel: F({ name: 'Gravel', blurb: 'Very hard to launch.', color: '#c8643b', dark: '#7a3d1c', weapons: ['maul', 'gauntlets'],
-      w: 72, h: 90, walk: 5.4, air: 4.7, accel: 1.19, airAccel: 0.57, grav: 0.83, fall: 14, ffall: 20.2, jump: 16.5, ajump: 14.4, weight: 1.158, pow: 0.934, spd: 1.08, rise: 17.5, stats: { power: 4, speed: 2, weight: 5 } }),
+      w: 64, h: 82, walk: 5.8, air: 4.7, accel: 1.19, airAccel: 0.57, grav: 0.83, fall: 14, ffall: 20.2, jump: 16.5, ajump: 14.4, weight: 1.17, pow: 0.934, spd: 1.08, rise: 17.5, stats: { power: 4, speed: 2, weight: 5 } }),
     juno: F({ name: 'Juno', blurb: 'Good at everything.', color: '#e8336d', dark: '#6d1838', weapons: ['spear', 'sword'],
       w: 58, h: 86, walk: 6.4, air: 5.5, accel: 1.38, airAccel: 0.74, grav: 0.74, fall: 13, ffall: 19, jump: 16.1, ajump: 14, weight: 1.01, pow: 1.073, spd: 1.0, rise: 18, stats: { power: 3, speed: 3, weight: 3 } }),
     wisp: F({ name: 'Wisp', blurb: 'Light and quick in the air.', color: '#0f9f8c', dark: '#0d5a52', weapons: ['spear', 'bow'],
       w: 52, h: 76, walk: 7.6, air: 6.3, accel: 1.69, airAccel: 0.97, grav: 0.63, fall: 11.3, ffall: 17.4, jump: 15.3, ajump: 13.1, weight: 1.012, pow: 1.074, spd: 0.95, rise: 16.4, stats: { power: 2, speed: 5, weight: 1 } }),
     cinder: F({ name: 'Cinder', blurb: 'Dodge comes back sooner.', color: '#ff4d1f', dark: '#5a1408', weapons: ['gauntlets', 'chain'], dodgeCd: 50,
-      w: 54, h: 74, walk: 7.3, air: 5.6, accel: 1.88, airAccel: 0.81, grav: 0.87, fall: 14.6, ffall: 21.3, jump: 16.3, ajump: 14.2, weight: 0.899, pow: 0.921, spd: 0.9, rise: 18, stats: { power: 3, speed: 4, weight: 2 } }),
+      w: 48, h: 68, walk: 7.3, air: 5.6, accel: 1.88, airAccel: 0.81, grav: 0.87, fall: 14.6, ffall: 21.3, jump: 16.3, ajump: 14.2, weight: 0.93, pow: 0.915, spd: 0.9, rise: 18, stats: { power: 3, speed: 4, weight: 2 } }),
     brine: F({ name: 'Brine', blurb: 'Its air jumps go high.', color: '#1f5fd0', dark: '#0f2f63', weapons: ['maul', 'chain'],
       w: 76, h: 94, walk: 4.9, air: 4.4, accel: 1, airAccel: 0.51, grav: 0.67, fall: 11.9, ffall: 17.9, jump: 16.3, ajump: 15.5, weight: 1.224, pow: 1.066, spd: 1.08, rise: 18.6, stats: { power: 4, speed: 1, weight: 5 } }),
     volt: F({ name: 'Volt', blurb: 'Gets up to speed at once.', color: '#eda900', dark: '#5a4a08', weapons: ['bow', 'gauntlets'],

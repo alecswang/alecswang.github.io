@@ -35,11 +35,12 @@
   try { J.muted = localStorage.getItem(GAME.id + '-mute') === '1'; const p = localStorage.getItem(GAME.id + '-pick'); if (CHARS[p]) app.picks[0] = p; app.setup = N.config(JSON.parse(localStorage.getItem(GAME.id + '-setup'))); } catch (e) {}
 
   function show(name) {
+    const was = app.screen;
     app.screen = name;
     document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === 's-' + name));
     document.body.classList.toggle('fight', name === 'fight');
     document.body.classList.toggle('range', name === 'fight' && app.mode === 'practice');
-    if (name !== 'fight') J.enter(document.querySelector('#s-' + name + ' .box'));
+    if (name !== 'fight' && name !== was) J.enter(document.querySelector('#s-' + name + ' .box'));
   }
   let toastT = 0;
   function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; toastT = performance.now() + (ms || 2600); }
@@ -210,76 +211,66 @@
   const isles = [{ x: -900, y: -260, s: 0.55, d: 0.25 }, { x: 760, y: -360, s: 0.45, d: 0.2 }, { x: 1300, y: -120, s: 0.7, d: 0.3 }, { x: -1500, y: -80, s: 0.6, d: 0.28 }];
   const stars = []; for (let i = 0; i < 40; i++) stars.push({ x: Math.random(), y: Math.random() * 0.35, r: Math.random() * 1.5 + 0.5 });
 
-  const cam = { x: 0, y: -150, z: 0.5 };
-  function updateCam(view, snap) {
-    const live = view ? view.p.filter(p => !p.respawn) : [];
-    let x1 = -450, x2 = 450, y1 = -420, y2 = 60;
-    if (live.length) {
-      const pad = view.p.length > 2 ? 170 : 220;
-      x1 = Math.min(...live.map(p => p.x)) - pad; x2 = Math.max(...live.map(p => p.x)) + pad;
-      y1 = Math.min(...live.map(p => p.y)) - pad - 60; y2 = Math.max(...live.map(p => p.y)) + 130;
-      x1 = Math.min(x1, -500); x2 = Math.max(x2, 500); y1 = Math.min(y1, -380); y2 = Math.max(y2, 90);
-    }
-    const b = U.world(view || {}).blast; // each stage has its own edges
-    x1 = Math.max(x1, b.l - 50); x2 = Math.min(x2, b.r + 50); y1 = Math.max(y1, b.t + 30); y2 = Math.min(y2, b.b);
-    const tw = Math.max(1, x2 - x1), th = Math.max(1, y2 - y1);
-    let z = Math.min(W / tw, H / th);
-    const zmax = Math.min(W / 1060, H / 610), zmin = Math.min(W / (b.r - b.l + 100), H / (b.b - b.t - 240));
-    z = Math.max(zmin, Math.min(zmax, z));
-    const tx = (x1 + x2) / 2, ty = (y1 + y2) / 2;
-    const k = snap ? 1 : 0.08;
-    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (z - cam.z) * k;
-  }
+  const C = window.UDC, cam = C.make();
 
   // The stage stays quiet: flat, pale and few shapes, so the fighters are the strongest thing on screen.
-  const INK = '#17161f', PAPER = '#f7f2e8';
-  // one look per stage: two sky colours, one far shape, and the cut of the main island as [across 0..1, how far down]
+  const INK = '#171b2e', PAPER = '#fbfcfd';
+  // Sky islands and wind, calm and nearly flat. Each island is one silhouette, its walking edge a single ink line on the same path.
+  // under: the cut of the main island as [across 0..1, how far down]
   const SCENES = {
-    sky: { sky: '#d8d6cd', disc: '#e6e1d4', far: '#c6c5bf', under: [[0.932, 120], [0.636, 210], [0.545, 310], [0.261, 190], [0.068, 110]] },
-    bridge: { sky: '#d2d8d4', disc: '#e1e7e0', far: '#bfc7c3', under: [[0.985, 58], [0.015, 58]], piers: [0.14, 0.5, 0.86] },
-    stones: { sky: '#ddd4c7', disc: '#ebe4d6', far: '#cbc0b1', under: [[0.9, 90], [0.86, 230], [0.62, 250], [0.56, 150], [0.4, 170], [0.34, 300], [0.14, 280], [0.1, 100]] },
-    ledge: { sky: '#d6d3da', disc: '#e5e2e8', far: '#c4c1cc', ring: true, under: [[0.94, 70], [0.7, 130], [0.36, 270], [0.22, 140], [0.05, 80]] }
+    sky: { top: '#dbe7ee', low: '#f6f4ef', rock: '#b4c3d0', under: [[0.955, 80], [0.72, 120], [0.65, 200], [0.62, 316], [0.4, 240], [0.16, 120], [0.02, 70]] },
+    bridge: { top: '#d6e7e4', low: '#f5f4ec', rock: '#aec6c4', under: [[0.985, 44], [0.72, 62], [0.5, 40], [0.28, 62], [0.015, 44]], piers: [0.14, 0.5, 0.86] },
+    stones: { top: '#e9e4dc', low: '#f8f5ee', rock: '#c6b9ac', under: [[0.94, 100], [0.84, 250], [0.64, 140], [0.52, 210], [0.38, 130], [0.22, 300], [0.07, 110]] },
+    ledge: { top: '#e0dfec', low: '#f6f3f2', rock: '#bcbbd2', ring: true, under: [[0.9, 60], [0.66, 120], [0.44, 280], [0.3, 110], [0.07, 66]] }
   };
   const scene = map => SCENES[map.id] || SCENES.sky;
   function drawSky(map) {
-    const S = scene(map);
-    ctx.fillStyle = S.sky; ctx.fillRect(0, 0, W, H);
-    const sx = W * (S.ring ? 0.3 : 0.72) - cam.x * 0.02 * cam.z, sy = H * (S.ring ? 0.42 : 0.66) - cam.y * 0.03 * cam.z, sr = Math.min(W, H) * (S.ring ? 0.22 : 0.3);
-    if (S.ring) { ctx.strokeStyle = PAPER; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.stroke(); return; }
-    ctx.fillStyle = S.disc; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+    const S = scene(map), sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, S.top); sky.addColorStop(1, S.low);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    if (S.ring) { const x = W * 0.3 - cam.x * 0.02 * cam.z, y = H * 0.42 - cam.y * 0.03 * cam.z, r = Math.min(W, H) * 0.22; A.pen(ctx, Array.from({ length: 49 }, (_, i) => [x + Math.cos(i / 48 * 6 - 1) * r, y + Math.sin(i / 48 * 6 - 1) * r]), PAPER, [[0, 0.5], [0.4, 9], [1, 0.5]]); }
   }
   function px(wx, d) { return (wx - cam.x * d) * cam.z + W / 2; }
   function py(wy, d) { return (wy - cam.y * d) * cam.z + H / 2; }
   function drawFar(map) {
-    const S = scene(map);
-    ctx.fillStyle = 'rgba(247,242,232,.55)';
+    const S = scene(map), z = cam.z;
+    // wind: single strokes drifting by
     for (const c of clouds) {
-      c.x += c.v; if (c.x > 1700) c.x = -1700;
-      ctx.beginPath(); roundRect(px(c.x, c.d), py(c.y, c.d), 170 * c.s * cam.z, 20 * c.s * cam.z, 10 * c.s * cam.z); ctx.fill();
+      c.x += c.v * 0.6; if (c.x > 1700) c.x = -1700;
+      const x = px(c.x, c.d), y = py(c.y, c.d), l = 190 * c.s * z;
+      A.pen(ctx, [[x, y], [x + l * 0.35, y - 7 * z, x + l * 0.7, y + 7 * z, x + l, y - 2 * z]], '#c3d4df', [[0, 0.3], [0.6, 5 * z + 0.6], [1, 0.3]]);
     }
-    ctx.fillStyle = S.far;
+    // far islands, paler than anything you can stand on
+    ctx.save(); ctx.globalAlpha = 0.38; ctx.fillStyle = S.rock;
     for (const is of isles) {
-      const x = px(is.x, is.d), y = py(is.y, is.d), s = is.s * cam.z * 1.6;
+      const x = px(is.x, is.d), y = py(is.y, is.d), s = is.s * z * 1.6;
       ctx.beginPath();
-      if (map.id === 'bridge') roundRect(x - 240 * s, y + 60 * s, 480 * s, 34 * s, 17 * s); // long low shelves
-      else if (map.id === 'stones') roundRect(x - 26 * s, y - 40 * s, 52 * s, 300 * s, 26 * s); // standing stones
-      else if (map.id === 'ledge') { ctx.moveTo(x - 60 * s, y); ctx.lineTo(x, y - 70 * s); ctx.lineTo(x + 60 * s, y); ctx.lineTo(x, y + 170 * s); ctx.closePath(); } // shards
-      else { ctx.moveTo(x - 120 * s, y); ctx.lineTo(x + 120 * s, y); ctx.lineTo(x + 10 * s, y + 130 * s); ctx.closePath(); }
+      if (map.id === 'bridge') { ctx.moveTo(x - 230 * s, y + 60 * s); ctx.lineTo(x + 230 * s, y + 60 * s); ctx.quadraticCurveTo(x, y + 130 * s, x - 230 * s, y + 60 * s); }
+      else if (map.id === 'stones') { ctx.moveTo(x - 30 * s, y - 60 * s); ctx.quadraticCurveTo(x + 46 * s, y - 90 * s, x + 24 * s, y + 20 * s); ctx.lineTo(x + 4 * s, y + 280 * s); ctx.lineTo(x - 28 * s, y + 40 * s); }
+      else if (map.id === 'ledge') { ctx.moveTo(x - 60 * s, y); ctx.lineTo(x, y - 70 * s); ctx.lineTo(x + 60 * s, y); ctx.lineTo(x, y + 170 * s); }
+      else { ctx.moveTo(x - 120 * s, y); ctx.lineTo(x + 120 * s, y); ctx.quadraticCurveTo(x + 30 * s, y + 50 * s, x + 10 * s, y + 130 * s); ctx.quadraticCurveTo(x - 40 * s, y + 40 * s, x - 120 * s, y); }
       ctx.fill();
     }
+    ctx.restore();
   }
   function drawStage(map) {
     const PLATS = map.plats, p = PLATS[0], S = scene(map), w = p.x2 - p.x1;
-    const shape = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); };
     const at = ([u, d]) => [p.x1 + u * w, p.y + d];
-    for (const u of S.piers || []) shape([at([u - 0.05, 40]), at([u + 0.05, 40]), at([u + 0.012, 330]), at([u - 0.012, 330])], '#4a4a5c');
-    // main island: one cut block of slate with a pale walking edge
-    shape([[p.x1, p.y], [p.x2, p.y]].concat(S.under.map(at)), '#57566a');
-    if (map.id === 'sky') shape([[p.x2 - 60, p.y + 120], [120, p.y + 210], [40, p.y + 310], [10, p.y + 130]], '#4a4a5c');
-    shape([[p.x1 - 4, p.y - 4], [p.x2 + 4, p.y - 4], [p.x2, p.y + 14], [p.x1, p.y + 14]], '#8b8a97');
+    // a walking edge: one ink line, heavy in the middle, thinning at the ends
+    const edge = (x1, x2, y, t) => A.pen(ctx, [[x1, y], [x1 + (x2 - x1) * 0.3, y - 2, x2 - (x2 - x1) * 0.3, y - 2, x2, y]], INK, [[0, 1], [0.12, t], [0.88, t], [1, 1]]);
+    // an island's body: curves through its underside points
+    const body = (top, pts) => {
+      ctx.fillStyle = S.rock; ctx.beginPath(); ctx.moveTo(top[0], top[2]); ctx.lineTo(top[1], top[2]);
+      for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[i + 1] || [top[0], top[2]]; ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+      ctx.closePath(); ctx.fill();
+    };
+    for (const u of S.piers || []) body([p.x1 + (u - 0.05) * w, p.x1 + (u + 0.05) * w, p.y + 30], [at([u + 0.02, 130]), at([u + 0.008, 340]), at([u - 0.02, 200])]);
+    body([p.x1, p.x2, p.y], S.under.map(at));
+    A.pen(ctx, [at([0.2, 44]), at([0.34, 70]).concat(at([0.44, 40])).concat(at([0.56, 58]))], PAPER, [[0, 0.5], [0.5, 7], [1, 0.5]]);
+    edge(p.x1, p.x2, p.y, 7);
     for (let k = 1; k < PLATS.length; k++) {
-      const q = PLATS[k];
-      shape([[q.x1, q.y - 2], [q.x2, q.y - 2], [q.x2 - 12, q.y + 13], [q.x1 + 12, q.y + 13]], '#7d7c8b');
+      const q = PLATS[k], m = (q.x1 + q.x2) / 2, qw = q.x2 - q.x1;
+      body([q.x1, q.x2, q.y], [[q.x2 - qw * 0.14, q.y + 18], [m, q.y + 44], [q.x1 + qw * 0.14, q.y + 18]]);
+      edge(q.x1, q.x2, q.y, 6);
     }
   }
   function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -298,14 +289,12 @@
     // spawn cloud
     if (p.float > 0) { g.fillStyle = PAPER; g.beginPath(); g.ellipse(p.x, p.y + 6, c.w * 0.9, 14, 0, 0, 7); g.fill(); }
     // shadow on ground
-    if (p.ground >= 0) { g.fillStyle = 'rgba(23,22,31,.18)'; g.beginPath(); g.ellipse(p.x, p.y + 2, c.w * 0.55, 7, 0, 0, 7); g.fill(); }
+    if (p.ground >= 0) { g.fillStyle = 'rgba(23,27,46,.18)'; g.beginPath(); g.ellipse(p.x, p.y + 2, c.w * 0.55, 7, 0, 0, 7); g.fill(); }
     // gravity cancel: a brief footing under their feet, as long as they are standing on it
     if (!ctx2 && p.ground < 0 && (p.gc || p.act === 'hover')) {
       g.strokeStyle = INK; g.lineCap = 'butt';
       for (const [w, y, lw] of [[0.62, 4, 5], [0.34, 12, 3]]) { g.lineWidth = lw; g.beginPath(); g.moveTo(p.x - c.w * w, p.y + y); g.lineTo(p.x + c.w * w, p.y + y); g.stroke(); }
     }
-    // light attack swoosh goes behind the fighter
-    if (ap && !ap.m.sig) A.drawAttack(g, p, t);
     g.translate(p.x, p.y);
     let sx = 1, sy = 1, rot = 0;
     // springs, wind-up and teeter (the picker cards pose themselves)
@@ -321,10 +310,10 @@
     g.scale(sx * p.face, sy);
     const flash = p.flash > 7; // a three-frame blink, so you can still see who was hit
     A.glide = ctx2 ? (p.glide ? 1 : 0) : J.glide(p.i);
-    const tip = A.drawBody(g, p, c, flash, t);
+    const tip = A.drawBody(g, p, c, flash, t, !ctx2);
     g.restore();
     if (!ctx2 && tip) J.setTip(p.i, p.x + js.ox + tip[0] * p.face * js.sx, p.y - c.h / 2 + js.oy + bob + tip[1] * js.sy);
-    if (ctx2 && ap && ap.m.sig) { g.save(); A.drawAttack(g, p, t); g.restore(); }
+    if (ctx2 && ap && ap.m.sig) { g.save(); g.translate(0, 0); A.drawAttack(g, p, t); g.restore(); }
   }
   // ---------------- HUD & controls ----------------
   // Sides are told apart by shape as well as colour: the same mark sits over the fighter and on their panel.
@@ -366,7 +355,7 @@
       const p = view.p[i], k = markOf(view, p), out = p.stocks <= 0 && app.mode !== 'practice';
       ctx.save(); ctx.globalAlpha = out ? 0.55 : 1;
       ctx.fillStyle = PAPER; roundRect(x, y, pw, ph, 6); ctx.fill();
-      ctx.fillStyle = SIDE[k]; ctx.fillRect(x + 6, y + ph - 5, pw - 12, 5);
+      A.pen(ctx, [[x + ph * 0.24, y + ph - 4], [x + pw * 0.35, y + ph - 3, x + pw * 0.65, y + ph - 5, x + pw - ph * 0.24, y + ph - 4]], SIDE[k], [[0, 0.8], [0.2, 5], [1, 0.8]]);
       A.emblem(ctx, p.cid, x + ph * 0.5, y + ph * 0.5, ph * 0.72);
       const tx = x + ph * 0.96, nameSize = Math.max(10, Math.round(ph * 0.23));
       let nx = tx;
@@ -384,7 +373,7 @@
       ctx.restore();
       for (let l = 0; app.mode !== 'practice' && l < 3; l++) { // lives sit on the name row, clear of the number
         const lx = x + pw - ph * 0.19 - l * ph * 0.2, ly = y + ph * 0.25, lr = Math.max(3.5, ph * 0.075);
-        ctx.fillStyle = l < p.stocks ? INK : 'rgba(23,22,31,.16)';
+        ctx.fillStyle = l < p.stocks ? INK : 'rgba(23,27,46,.16)';
         ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.fill();
         if (h.lifeT > 0 && l === h.lifeAt) { // the lost life pops off its dot
           const u = 1 - h.lifeT / 46;
@@ -495,7 +484,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const map = U.world(view || {});
     drawSky(map);
-    updateCam(view, opts.snap);
+    C.step(cam, view, W, H, opts.dt || 0);
     drawFar(map);
     // the camera is punched by hits and KOs, on top of following the fight
     const off = J.offset(), z = cam.z * (1 + off.z), cx = cam.x + off.x, cy = cam.y + off.y;
@@ -663,7 +652,7 @@
   function enterFight() {
     show('fight'); app.paused = false;
     lastView = null;
-    updateCam(null, true);
+    C.reset(cam);
     try { const d = document.documentElement; if (d.requestFullscreen && !document.fullscreenElement && matchMedia('(pointer:coarse)').matches) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {}
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   }
@@ -991,6 +980,7 @@
         if (!app.demo || app.demo.phase === 'end') { const any = () => CHAR_IDS[Math.floor(Math.random() * CHAR_IDS.length)]; app.demo = U.newMatch(any(), any(), 3, newSeed()); app.demo.cd = 1; app.demoMem = [{}, {}]; }
         U.step(app.demo, [U.botInput(app.demo, 0, app.demoMem[0]), U.botInput(app.demo, 1, app.demoMem[1])]);
       }
+      J.stepUI(); // buttons and screens move on a paused screen too
       // effects and springs run on the same 60 Hz clock as the match
       if (!app.paused) {
         const menu = isMenu();
@@ -1009,13 +999,13 @@
       else if (app.s) { view = app.s; processEvents(app.s); }
       if (view) {
         lastView = view;
-        render(view, t, { hud: true, controls: app.screen === 'fight' });
+        render(view, t, { hud: true, controls: app.screen === 'fight', dt });
         if (app.screen === 'fight') checkEnd(view);
-      } else render(null, t, {});
+      } else render(null, t, { dt });
     } else {
       // menus: the demo fight plays behind them
       if (app.demo) { for (const e of app.demo.ev) if (e.id > (app.demo._seen || 0)) { app.demo._seen = e.id; if (e.t === 'hit' || e.t === 'ko' || e.t === 'spawn') J.onEvent(e, app.demo, { quiet: true }); } }
-      render(app.demo, t, {});
+      render(app.demo, t, { dt });
       ctx.fillStyle = 'rgba(6,20,30,.35)'; ctx.fillRect(0, 0, W, H);
       
     }
@@ -1061,7 +1051,11 @@
       box.append(r);
     };
     row('Game', [['ffa', 'Free for all'], ['teams', 'Teams 2 v 2']], cfg.mode, 'mode');
-    if (cfg.mode === 'ffa') row('Fighters', [[2, '2'], [3, '3'], [4, '4']], cfg.count, 'count');
+    if (cfg.mode === 'ffa') {
+      row('Fighters', [[2, '2'], [3, '3'], [4, '4']], cfg.count, 'count');
+      // teams have one row more: hold its place, so picking a mode doesn't shift the buttons under the pointer
+      row('Sides', [[0, '1+2 v 3+4']], 0, 'spare'); box.lastChild.style.visibility = 'hidden';
+    }
     else {
       row('Team damage', [[false, 'Off'], [true, 'On']], cfg.teamDamage, 'teamDamage');
       row('Sides', N.PAIRS.map((t, i) => [i, [0, 1, 2, 3].filter(k => t[k] === 0).map(k => k + 1).join('+') + ' v ' + [0, 1, 2, 3].filter(k => t[k] === 1).map(k => k + 1).join('+')]), cfg.pairing, 'pairing');
